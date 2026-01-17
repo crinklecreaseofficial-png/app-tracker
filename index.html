@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>my-trackerly - College Application Planner & Tracker</title>
+    <meta name="description" content="Track your college applications, essays, scholarships, and deadlines all in one place">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Trackerly">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23667eea' width='100' height='100' rx='20'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white'>🎓</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * { font-family: 'Inter', sans-serif; }
+        
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .gradient-text { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        
+        .float-animation { animation: float 4s ease-in-out infinite; }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        
+        .modal { animation: slideIn 0.3s ease; }
+        .modal-overlay { background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+        
+        .task-essay { border-left: 4px solid #3b82f6; background: linear-gradient(90deg, #eff6ff 0%, white 100%); }
+        .task-application { border-left: 4px solid #10b981; background: linear-gradient(90deg, #ecfdf5 0%, white 100%); }
+        .task-lor { border-left: 4px solid #f59e0b; background: linear-gradient(90deg, #fffbeb 0%, white 100%); }
+        .task-deadline { border-left: 4px solid #ef4444; background: linear-gradient(90deg, #fef2f2 0%, white 100%); }
+        .task-scholarship { border-left: 4px solid #8b5cf6; background: linear-gradient(90deg, #f5f3ff 0%, white 100%); }
+        .task-other { border-left: 4px solid #6b7280; background: linear-gradient(90deg, #f9fafb 0%, white 100%); }
+        
+        .upload-zone { border: 2px dashed #d1d5db; transition: all 0.3s; }
+        .upload-zone:hover, .upload-zone.dragover { border-color: #667eea; background: #f5f3ff; }
+        
+        .status-submitted { background: #10b981; }
+        .status-inprogress { background: #f59e0b; }
+        .status-notstarted { background: #6b7280; }
+        .status-accepted { background: #8b5cf6; }
+        .status-rejected { background: #ef4444; }
+        .status-awarded { background: #3b82f6; }
+        
+        .toast { animation: slideInRight 0.3s ease; }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a1a1a1; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed w-full bg-white/95 backdrop-blur-md z-50 border-b border-gray-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2 cursor-pointer" onclick="navigateTo('home')">
+                    <div class="w-10 h-10 gradient-bg rounded-xl flex items-center justify-center">
+                        <i class="fas fa-graduation-cap text-white text-lg"></i>
+                    </div>
+                    <span class="text-xl font-bold text-gray-900">my-trackerly</span>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <button onclick="navigateTo('schools')" class="text-gray-600 hover:text-purple-600 transition font-medium">Schools</button>
+                    <button onclick="navigateTo('essays')" class="text-gray-600 hover:text-purple-600 transition font-medium">Essays</button>
+                    <button onclick="navigateTo('scholarships')" class="text-gray-600 hover:text-purple-600 transition font-medium">Scholarships</button>
+                    <button onclick="navigateTo('lor')" class="text-gray-600 hover:text-purple-600 transition font-medium">LOR</button>
+                    <button onclick="navigateTo('timetable')" class="text-gray-600 hover:text-purple-600 transition font-medium">Timetable</button>
+                    <button onclick="navigateTo('checklist')" class="text-gray-600 hover:text-purple-600 transition font-medium">Checklist</button>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="install-btn" onclick="installApp()" class="hidden text-purple-600 hover:text-purple-800 font-medium" title="Install App">
+                        <i class="fas fa-download mr-1"></i><span class="hidden sm:inline">Install</span>
+                    </button>
+                    <button onclick="openBackupModal()" class="text-gray-600 hover:text-gray-900 font-medium" title="Backup & Sync">
+                        <i class="fas fa-cloud"></i>
+                    </button>
+                    <button onclick="openModal('login')" class="text-gray-600 hover:text-gray-900 font-medium">Log In</button>
+                    <button onclick="navigateTo('schools')" class="gradient-bg text-white px-5 py-2.5 rounded-xl font-medium hover:opacity-90 transition shadow-lg">
+                        Get Started
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HOME PAGE -->
+    <div id="page-home" class="page active">
+        <section class="pt-32 pb-20 px-6 bg-gradient-to-br from-purple-50 via-white to-blue-50 min-h-screen">
+            <div class="max-w-7xl mx-auto">
+                <div class="grid lg:grid-cols-2 gap-12 items-center">
+                    <div>
+                        <div class="inline-flex items-center bg-purple-100 text-purple-700 px-4 py-2 rounded-full text-sm font-medium mb-6">
+                            <i class="fas fa-star mr-2"></i>Your Complete College Application Hub
+                        </div>
+                        <h1 class="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
+                            Your College Apps,<br><span class="gradient-text">Finally Organized</span>
+                        </h1>
+                        <p class="text-xl text-gray-600 mb-8 leading-relaxed">
+                            Track deadlines, manage essays, scholarships, and stay on top of every application. 
+                            The all-in-one platform that makes college admissions stress-free.
+                        </p>
+                        <div class="flex flex-wrap gap-4">
+                            <button onclick="navigateTo('schools')" class="gradient-bg text-white px-8 py-4 rounded-xl font-semibold hover:opacity-90 transition shadow-xl flex items-center">
+                                <i class="fas fa-rocket mr-2"></i>Start Planning
+                            </button>
+                            <button onclick="navigateTo('timetable')" class="bg-white text-gray-700 px-8 py-4 rounded-xl font-semibold hover:bg-gray-100 transition border border-gray-200 flex items-center">
+                                <i class="fas fa-calendar-alt mr-2"></i>View Timetable
+                            </button>
+                        </div>
+                    </div>
+                    <div class="relative float-animation">
+                        <div class="bg-white rounded-2xl shadow-2xl p-6 border border-gray-100">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="font-bold text-gray-900 text-lg">Quick Overview</h3>
+                                <span class="bg-green-100 text-green-700 text-sm px-3 py-1 rounded-full">On Track</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 mb-6">
+                                <div class="bg-purple-50 rounded-xl p-4 text-center cursor-pointer hover:bg-purple-100 transition" onclick="navigateTo('schools')">
+                                    <div class="text-3xl font-bold text-purple-600" id="home-schools">3</div>
+                                    <div class="text-sm text-gray-600">Schools</div>
+                                </div>
+                                <div class="bg-green-50 rounded-xl p-4 text-center cursor-pointer hover:bg-green-100 transition" onclick="navigateTo('essays')">
+                                    <div class="text-3xl font-bold text-green-600" id="home-essays">2</div>
+                                    <div class="text-sm text-gray-600">Essays</div>
+                                </div>
+                                <div class="bg-yellow-50 rounded-xl p-4 text-center cursor-pointer hover:bg-yellow-100 transition" onclick="navigateTo('scholarships')">
+                                    <div class="text-3xl font-bold text-yellow-600" id="home-scholarships">3</div>
+                                    <div class="text-sm text-gray-600">Scholarships</div>
+                                </div>
+                                <div class="bg-blue-50 rounded-xl p-4 text-center cursor-pointer hover:bg-blue-100 transition" onclick="navigateTo('lor')">
+                                    <div class="text-3xl font-bold text-blue-600" id="home-lor">2</div>
+                                    <div class="text-sm text-gray-600">Recommenders</div>
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-100">
+                                    <div class="flex items-center space-x-3">
+                                        <i class="fas fa-exclamation-circle text-red-500"></i>
+                                        <span class="text-sm font-medium text-gray-700">Harvard Essay Due</span>
+                                    </div>
+                                    <span class="text-xs text-red-600 font-medium">3 days</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg border border-yellow-100">
+                                    <div class="flex items-center space-x-3">
+                                        <i class="fas fa-clock text-yellow-500"></i>
+                                        <span class="text-sm font-medium text-gray-700">MIT Application</span>
+                                    </div>
+                                    <span class="text-xs text-yellow-600 font-medium">1 week</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Feature Cards -->
+                <div class="grid md:grid-cols-3 lg:grid-cols-6 gap-4 mt-20">
+                    <div onclick="navigateTo('schools')" class="bg-white p-6 rounded-2xl border border-gray-100 card-hover cursor-pointer text-center">
+                        <div class="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-university text-blue-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-900">Schools</h3>
+                        <p class="text-xs text-gray-500 mt-1">Track applications</p>
+                    </div>
+                    <div onclick="navigateTo('essays')" class="bg-white p-6 rounded-2xl border border-gray-100 card-hover cursor-pointer text-center">
+                        <div class="w-14 h-14 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-file-alt text-green-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-900">Essays</h3>
+                        <p class="text-xs text-gray-500 mt-1">Write & manage</p>
+                    </div>
+                    <div onclick="navigateTo('scholarships')" class="bg-white p-6 rounded-2xl border border-gray-100 card-hover cursor-pointer text-center">
+                        <div class="w-14 h-14 bg-yellow-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-award text-yellow-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-900">Scholarships</h3>
+                        <p class="text-xs text-gray-500 mt-1">Find & apply</p>
+                    </div>
+                    <div onclick="navigateTo('lor')" class="bg-white p-6 rounded-2xl border border-gray-100 card-hover cursor-pointer text-center">
+                        <div class="w-14 h-14 bg-orange-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-envelope-open-text text-orange-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-900">LOR</h3>
+                        <p class="text-xs text-gray-500 mt-1">Recommendations</p>
+                    </div>
+                    <div onclick="navigateTo('timetable')" class="bg-white p-6 rounded-2xl border border-gray-100 card-hover cursor-pointer text-center">
+                        <div class="w-14 h-14 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-calendar-alt text-red-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-900">Timetable</h3>
+                        <p class="text-xs text-gray-500 mt-1">Plan schedule</p>
+                    </div>
+                    <div onclick="navigateTo('checklist')" class="bg-white p-6 rounded-2xl border border-gray-100 card-hover cursor-pointer text-center">
+                        <div class="w-14 h-14 bg-teal-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-tasks text-teal-600 text-xl"></i>
+                        </div>
+                        <h3 class="font-bold text-gray-900">Checklist</h3>
+                        <p class="text-xs text-gray-500 mt-1">Stay on track</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- SCHOOLS PAGE -->
+    <div id="page-schools" class="page">
+        <div class="pt-24 pb-12 px-6 min-h-screen bg-gray-50">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <button onclick="navigateTo('home')" class="text-purple-600 hover:text-purple-800 mb-2 flex items-center text-sm">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                        </button>
+                        <h1 class="text-3xl font-bold text-gray-900"><i class="fas fa-university text-blue-500 mr-3"></i>My Schools</h1>
+                        <p class="text-gray-500 mt-1">Track and manage all your college applications</p>
+                    </div>
+                    <button onclick="openModal('addSchool')" class="gradient-bg text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition shadow-lg flex items-center">
+                        <i class="fas fa-plus mr-2"></i>Add School
+                    </button>
+                </div>
+                <div id="schools-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Schools will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCHOOL DETAIL PAGE -->
+    <div id="page-school-detail" class="page">
+        <div class="pt-24 pb-12 px-6 min-h-screen bg-gray-50">
+            <div class="max-w-5xl mx-auto" id="school-detail-content">
+                <!-- School detail will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ESSAYS PAGE -->
+    <div id="page-essays" class="page">
+        <div class="pt-24 pb-12 px-6 min-h-screen bg-gray-50">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <button onclick="navigateTo('home')" class="text-purple-600 hover:text-purple-800 mb-2 flex items-center text-sm">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                        </button>
+                        <h1 class="text-3xl font-bold text-gray-900"><i class="fas fa-file-alt text-green-500 mr-3"></i>Essay Manager</h1>
+                        <p class="text-gray-500 mt-1">Write, edit, and organize all your essays</p>
+                    </div>
+                    <button onclick="openModal('addEssay')" class="gradient-bg text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition shadow-lg flex items-center">
+                        <i class="fas fa-plus mr-2"></i>Add Essay
+                    </button>
+                </div>
+                <div id="essays-list" class="space-y-6">
+                    <!-- Essays will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCHOLARSHIPS PAGE -->
+    <div id="page-scholarships" class="page">
+        <div class="pt-24 pb-12 px-6 min-h-screen bg-gray-50">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <button onclick="navigateTo('home')" class="text-purple-600 hover:text-purple-800 mb-2 flex items-center text-sm">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                        </button>
+                        <h1 class="text-3xl font-bold text-gray-900"><i class="fas fa-award text-yellow-500 mr-3"></i>Scholarship Tracker</h1>
+                        <p class="text-gray-500 mt-1">Find and track scholarship opportunities</p>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button onclick="openModal('connectSheet')" class="bg-white text-gray-700 px-4 py-3 rounded-xl font-medium hover:bg-gray-100 transition border border-gray-200 flex items-center">
+                            <i class="fas fa-table mr-2 text-green-600"></i>Connect Spreadsheet
+                        </button>
+                        <button onclick="openModal('addScholarship')" class="gradient-bg text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition shadow-lg flex items-center">
+                            <i class="fas fa-plus mr-2"></i>Add Scholarship
+                        </button>
+                    </div>
+                </div>
+                <!-- Connected Spreadsheet -->
+                <div id="connected-sheet" class="hidden mb-6 bg-green-50 border border-green-200 rounded-xl p-4 flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-table text-green-600 text-xl"></i>
+                        <div>
+                            <div class="font-medium text-gray-900">Connected to Google Sheets</div>
+                            <a id="sheet-link" href="#" target="_blank" class="text-sm text-green-600 hover:underline">View Spreadsheet</a>
+                        </div>
+                    </div>
+                    <button onclick="disconnectSheet()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+                </div>
+                <div id="scholarships-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Scholarships will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOR PAGE -->
+    <div id="page-lor" class="page">
+        <div class="pt-24 pb-12 px-6 min-h-screen bg-gray-50">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <button onclick="navigateTo('home')" class="text-purple-600 hover:text-purple-800 mb-2 flex items-center text-sm">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                        </button>
+                        <h1 class="text-3xl font-bold text-gray-900"><i class="fas fa-envelope-open-text text-orange-500 mr-3"></i>Letters of Recommendation</h1>
+                        <p class="text-gray-500 mt-1">Manage your recommenders and track submissions</p>
+                    </div>
+                    <button onclick="openModal('addRecommender')" class="gradient-bg text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition shadow-lg flex items-center">
+                        <i class="fas fa-plus mr-2"></i>Add Recommender
+                    </button>
+                </div>
+                <div id="lor-grid" class="grid md:grid-cols-2 gap-6">
+                    <!-- Recommenders will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TIMETABLE PAGE -->
+    <div id="page-timetable" class="page">
+        <div class="pt-24 pb-12 px-6 min-h-screen bg-gray-50">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <button onclick="navigateTo('home')" class="text-purple-600 hover:text-purple-800 mb-2 flex items-center text-sm">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                        </button>
+                        <h1 class="text-3xl font-bold text-gray-900"><i class="fas fa-calendar-alt text-red-500 mr-3"></i>My Timetable</h1>
+                        <p class="text-gray-500 mt-1">Plan and organize your application schedule</p>
+                    </div>
+                    <button onclick="openModal('addTask')" class="gradient-bg text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition shadow-lg flex items-center">
+                        <i class="fas fa-plus mr-2"></i>Add Task
+                    </button>
+                </div>
+                <!-- Legend -->
+                <div class="flex flex-wrap gap-3 mb-6">
+                    <span class="flex items-center text-sm"><span class="w-3 h-3 rounded-full bg-blue-500 mr-2"></span>Essay</span>
+                    <span class="flex items-center text-sm"><span class="w-3 h-3 rounded-full bg-green-500 mr-2"></span>Application</span>
+                    <span class="flex items-center text-sm"><span class="w-3 h-3 rounded-full bg-orange-500 mr-2"></span>LOR</span>
+                    <span class="flex items-center text-sm"><span class="w-3 h-3 rounded-full bg-red-500 mr-2"></span>Deadline</span>
+                    <span class="flex items-center text-sm"><span class="w-3 h-3 rounded-full bg-purple-500 mr-2"></span>Scholarship</span>
+                    <span class="flex items-center text-sm"><span class="w-3 h-3 rounded-full bg-gray-500 mr-2"></span>Other</span>
+                </div>
+                <div id="timetable-vertical" class="space-y-4">
+                    <!-- Timetable will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHECKLIST PAGE -->
+    <div id="page-checklist" class="page">
+        <div class="pt-24 pb-12 px-6 min-h-screen bg-gray-50">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <button onclick="navigateTo('home')" class="text-purple-600 hover:text-purple-800 mb-2 flex items-center text-sm">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                        </button>
+                        <h1 class="text-3xl font-bold text-gray-900"><i class="fas fa-tasks text-teal-500 mr-3"></i>Application Checklist</h1>
+                        <p class="text-gray-500 mt-1">Track your progress step by step</p>
+                    </div>
+                    <button onclick="openModal('addChecklist')" class="gradient-bg text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition shadow-lg flex items-center">
+                        <i class="fas fa-plus mr-2"></i>Add Item
+                    </button>
+                </div>
+                <div id="checklist-progress" class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-6">
+                    <!-- Progress bar will be rendered here -->
+                </div>
+                <div id="checklist-items" class="space-y-3">
+                    <!-- Checklist items will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS CONTAINER -->
+    <div id="modal-container" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+            <div id="modal-content" class="modal bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+                <!-- Modal content will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- DOCUMENT VIEWER MODAL -->
+    <div id="doc-viewer" class="fixed inset-0 z-[100] hidden">
+        <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeDocViewer()"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+            <div class="modal bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+                <div class="flex items-center justify-between p-4 border-b bg-white">
+                    <h3 id="doc-viewer-title" class="font-semibold text-gray-900">Document Preview</h3>
+                    <div class="flex items-center space-x-3">
+                        <a id="doc-download-link" href="#" download class="gradient-bg text-white px-4 py-2 rounded-lg hover:opacity-90 transition text-sm">
+                            <i class="fas fa-download mr-2"></i>Download
+                        </a>
+                        <button onclick="closeDocViewer()" class="text-gray-400 hover:text-gray-600 text-2xl font-bold w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100">&times;</button>
+                    </div>
+                </div>
+                <div id="doc-viewer-content" class="p-6 flex items-center justify-center bg-gray-100 min-h-[60vh] overflow-auto">
+                    <!-- Document preview will be shown here -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- CLOUD BACKUP MODAL -->
+    <div id="backup-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeBackupModal()"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+            <div class="modal bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-bold text-gray-900"><i class="fas fa-cloud text-blue-500 mr-2"></i>Backup & Sync</h2>
+                        <button onclick="closeBackupModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <!-- Current Storage Info -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-info-circle text-blue-500 mt-0.5"></i>
+                                <div class="text-sm text-blue-800">
+                                    <p class="font-medium mb-1">Current Storage: Browser (Local)</p>
+                                    <p class="text-blue-600">Your data is saved in this browser. To access it on other devices, use the backup options below.</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Export Data -->
+                        <div class="border border-gray-200 rounded-xl p-4">
+                            <h3 class="font-semibold text-gray-900 mb-2"><i class="fas fa-file-export text-green-500 mr-2"></i>Export Data</h3>
+                            <p class="text-sm text-gray-500 mb-3">Download your data as a JSON file to backup or transfer to another device.</p>
+                            <button onclick="exportData()" class="w-full bg-green-500 text-white py-2 rounded-lg font-medium hover:bg-green-600 transition">
+                                <i class="fas fa-download mr-2"></i>Download Backup File
+                            </button>
+                        </div>
+                        
+                        <!-- Import Data -->
+                        <div class="border border-gray-200 rounded-xl p-4">
+                            <h3 class="font-semibold text-gray-900 mb-2"><i class="fas fa-file-import text-purple-500 mr-2"></i>Import Data</h3>
+                            <p class="text-sm text-gray-500 mb-3">Restore your data from a previously exported backup file.</p>
+                            <label class="w-full bg-purple-500 text-white py-2 rounded-lg font-medium hover:bg-purple-600 transition cursor-pointer block text-center">
+                                <i class="fas fa-upload mr-2"></i>Upload Backup File
+                                <input type="file" accept=".json" class="hidden" onchange="importData(event)">
+                            </label>
+                        </div>
+                        
+                        <!-- Email Backup -->
+                        <div class="border border-gray-200 rounded-xl p-4">
+                            <h3 class="font-semibold text-gray-900 mb-2"><i class="fas fa-envelope text-blue-500 mr-2"></i>Email Backup</h3>
+                            <p class="text-sm text-gray-500 mb-3">Send your backup file to your email for safekeeping.</p>
+                            <div class="flex space-x-2">
+                                <input type="email" id="backup-email" placeholder="your@email.com" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                <button onclick="emailBackup()" class="bg-blue-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-600 transition text-sm">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Clear Data -->
+                        <div class="border border-red-200 rounded-xl p-4 bg-red-50">
+                            <h3 class="font-semibold text-red-700 mb-2"><i class="fas fa-trash text-red-500 mr-2"></i>Clear All Data</h3>
+                            <p class="text-sm text-red-600 mb-3">This will permanently delete all your data. Make sure to backup first!</p>
+                            <button onclick="clearAllData()" class="w-full bg-red-500 text-white py-2 rounded-lg font-medium hover:bg-red-600 transition">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>Clear Everything
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[200] space-y-2"></div>
+
+    <script>
+        // ============ DATA ============
+        let appData = {
+            schools: [
+                { id: 1, name: 'Stanford University', type: 'Early Action', deadline: '2024-11-01', status: 'Submitted', fee: 90, website: 'https://stanford.edu', email: 'admission@stanford.edu', portal: 'https://apply.stanford.edu', phone: '650-723-2091', notes: 'Dream school!', banner: '', documents: [], color: '#8b5cf6' },
+                { id: 2, name: 'Yale University', type: 'Regular Decision', deadline: '2025-01-02', status: 'In Progress', fee: 80, website: 'https://yale.edu', email: 'admissions@yale.edu', portal: '', phone: '', notes: '', banner: '', documents: [], color: '#3b82f6' },
+                { id: 3, name: 'Princeton University', type: 'Regular Decision', deadline: '2025-01-01', status: 'Not Started', fee: 70, website: 'https://princeton.edu', email: 'admission@princeton.edu', portal: '', phone: '', notes: '', banner: '', documents: [], color: '#f59e0b' }
+            ],
+            essays: [
+                { id: 1, title: 'Common App Personal Statement', school: 'All Schools', prompt: 'Share your story', wordLimit: 650, content: 'My journey began when I first discovered my passion for computer science...', status: 'Complete', documents: [] },
+                { id: 2, title: 'Why Stanford?', school: 'Stanford', prompt: 'What matters most to you and why?', wordLimit: 250, content: 'What matters most to me is making a positive impact...', status: 'In Progress', documents: [] }
+            ],
+            scholarships: [
+                { id: 1, name: 'Gates Scholarship', amount: 'Full Ride', deadline: '2024-09-15', status: 'Submitted', website: 'https://thegatesscholarship.org', notes: '', requirements: 'GPA 3.5+, Leadership' },
+                { id: 2, name: 'Coca-Cola Scholars', amount: '$20,000', deadline: '2024-10-31', status: 'In Progress', website: '', notes: '', requirements: '' },
+                { id: 3, name: 'National Merit', amount: '$2,500', deadline: '2024-10-15', status: 'Awarded', website: '', notes: 'Got it!', requirements: '' }
+            ],
+            recommenders: [
+                { id: 1, name: 'Dr. Sarah Johnson', role: 'AP Chemistry Teacher', email: 'sjohnson@school.edu', phone: '555-0101', status: 'Submitted', schools: ['Stanford', 'MIT', 'Yale'], requestDate: '2024-09-01', notes: 'Best teacher ever!' },
+                { id: 2, name: 'Mr. David Lee', role: 'English Literature', email: 'dlee@school.edu', phone: '555-0102', status: 'In Progress', schools: ['Harvard'], requestDate: '2024-09-15', notes: 'Need to follow up' }
+            ],
+            tasks: [
+                { id: 1, title: 'Finish Stanford Essay Draft', date: '2024-11-18', time: '14:00', category: 'essay', completed: false },
+                { id: 2, title: 'Submit Common App', date: '2024-11-19', time: '10:00', category: 'application', completed: false },
+                { id: 3, title: 'Follow up with Mr. Lee', date: '2024-11-19', time: '15:00', category: 'lor', completed: false },
+                { id: 4, title: 'MIT Application Deadline', date: '2024-11-20', time: '23:59', category: 'deadline', completed: false },
+                { id: 5, title: 'Apply Gates Scholarship', date: '2024-11-21', time: '12:00', category: 'scholarship', completed: true }
+            ],
+            checklist: [
+                { id: 1, task: 'Complete Common App profile', completed: true },
+                { id: 2, task: 'Write personal statement (650 words)', completed: true },
+                { id: 3, task: 'Request official transcripts', completed: true },
+                { id: 4, task: 'Complete Harvard supplemental essays', completed: false },
+                { id: 5, task: 'Submit application fees', completed: false },
+                { id: 6, task: 'Final review and submit all applications', completed: false }
+            ],
+            spreadsheetUrl: ''
+        };
+
+        // Load from localStorage
+        const saved = localStorage.getItem('myTrackerlyData');
+        if (saved) appData = JSON.parse(saved);
+
+        function saveData() {
+            localStorage.setItem('myTrackerlyData', JSON.stringify(appData));
+            updateHomeStats();
+        }
+
+        function updateHomeStats() {
+            document.getElementById('home-schools').textContent = appData.schools.length;
+            document.getElementById('home-essays').textContent = appData.essays.length;
+            document.getElementById('home-scholarships').textContent = appData.scholarships.length;
+            document.getElementById('home-lor').textContent = appData.recommenders.length;
+        }
+
+        // ============ NAVIGATION ============
+        let currentPage = 'home';
+
+        function navigateTo(page, data = null) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(`page-${page}`).classList.add('active');
+            currentPage = page;
+            window.scrollTo(0, 0);
+
+            // Render page content
+            switch(page) {
+                case 'home': updateHomeStats(); break;
+                case 'schools': renderSchools(); break;
+                case 'school-detail': renderSchoolDetail(data); break;
+                case 'essays': renderEssays(); break;
+                case 'scholarships': renderScholarships(); break;
+                case 'lor': renderLOR(); break;
+                case 'timetable': renderTimetable(); break;
+                case 'checklist': renderChecklist(); break;
+            }
+        }
+
+        // ============ MODALS ============
+        function openModal(type, data = null) {
+            const container = document.getElementById('modal-container');
+            const content = document.getElementById('modal-content');
+            content.innerHTML = getModalContent(type, data);
+            container.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('modal-container').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            isSubmitting = false; // Reset submission flag
+        }
+
+        function getModalContent(type, data) {
+            switch(type) {
+                case 'login': return `
+                    <div class="p-8">
+                        <div class="text-center mb-6">
+                            <div class="w-16 h-16 gradient-bg rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-graduation-cap text-white text-2xl"></i>
+                            </div>
+                            <h2 class="text-2xl font-bold text-gray-900">Welcome Back!</h2>
+                            <p class="text-gray-500">Log in to my-trackerly</p>
+                        </div>
+                        <form onsubmit="handleLogin(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                    <input type="email" required class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="you@example.com">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                    <input type="password" required class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="••••••••">
+                                </div>
+                                <button type="submit" class="w-full gradient-bg text-white py-3 rounded-xl font-semibold hover:opacity-90 transition">Log In</button>
+                            </div>
+                        </form>
+                        <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>`;
+                
+                case 'addSchool': return `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6"><i class="fas fa-university text-blue-500 mr-2"></i>Add New School</h2>
+                        <form onsubmit="addSchool(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">School Name *</label>
+                                    <input type="text" id="new-school-name" required class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-purple-500" placeholder="e.g., Harvard University">
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Decision Type</label>
+                                        <select id="new-school-type" class="w-full border border-gray-300 rounded-xl px-4 py-3">
+                                            <option>Regular Decision</option>
+                                            <option>Early Action</option>
+                                            <option>Early Decision</option>
+                                            <option>Rolling</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Deadline</label>
+                                        <input type="date" id="new-school-deadline" class="w-full border border-gray-300 rounded-xl px-4 py-3">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Application Fee ($)</label>
+                                        <input type="number" id="new-school-fee" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="75">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Color</label>
+                                        <input type="color" id="new-school-color" value="#8b5cf6" class="w-full h-12 rounded-xl cursor-pointer">
+                                    </div>
+                                </div>
+                                <div class="flex space-x-3 pt-4">
+                                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200">Cancel</button>
+                                    <button type="submit" class="flex-1 gradient-bg text-white py-3 rounded-xl font-medium hover:opacity-90">Add School</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>`;
+
+                case 'addEssay': return `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6"><i class="fas fa-file-alt text-green-500 mr-2"></i>Add New Essay</h2>
+                        <form onsubmit="addEssay(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Essay Title *</label>
+                                    <input type="text" id="new-essay-title" required class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="e.g., Why This College?">
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">School</label>
+                                        <select id="new-essay-school" class="w-full border border-gray-300 rounded-xl px-4 py-3">
+                                            <option>All Schools</option>
+                                            ${appData.schools.map(s => `<option>${s.name}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Word Limit</label>
+                                        <input type="number" id="new-essay-limit" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="500" value="500">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Prompt</label>
+                                    <textarea id="new-essay-prompt" class="w-full border border-gray-300 rounded-xl px-4 py-3 h-20" placeholder="Essay prompt or question..."></textarea>
+                                </div>
+                                <div class="flex space-x-3 pt-4">
+                                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200">Cancel</button>
+                                    <button type="submit" class="flex-1 gradient-bg text-white py-3 rounded-xl font-medium hover:opacity-90">Add Essay</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>`;
+
+                case 'addScholarship': return `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6"><i class="fas fa-award text-yellow-500 mr-2"></i>Add Scholarship</h2>
+                        <form onsubmit="addScholarship(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Scholarship Name *</label>
+                                    <input type="text" id="new-schol-name" required class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="e.g., Gates Scholarship">
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Amount</label>
+                                        <input type="text" id="new-schol-amount" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="$10,000">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Deadline</label>
+                                        <input type="date" id="new-schol-deadline" class="w-full border border-gray-300 rounded-xl px-4 py-3">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Website</label>
+                                    <input type="url" id="new-schol-website" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="https://...">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Requirements</label>
+                                    <textarea id="new-schol-requirements" class="w-full border border-gray-300 rounded-xl px-4 py-3 h-20" placeholder="GPA, essay, etc..."></textarea>
+                                </div>
+                                <div class="flex space-x-3 pt-4">
+                                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200">Cancel</button>
+                                    <button type="submit" class="flex-1 gradient-bg text-white py-3 rounded-xl font-medium hover:opacity-90">Add Scholarship</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>`;
+
+                case 'connectSheet': return `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-2"><i class="fas fa-table text-green-500 mr-2"></i>Connect Spreadsheet</h2>
+                        <p class="text-gray-500 text-sm mb-6">Link your Google Sheets or Excel Online spreadsheet to track scholarships</p>
+                        <form onsubmit="connectSpreadsheet(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Spreadsheet URL *</label>
+                                    <input type="url" id="sheet-url" required class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="https://docs.google.com/spreadsheets/...">
+                                </div>
+                                <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                                    <div class="flex items-start space-x-3">
+                                        <i class="fas fa-info-circle text-blue-500 mt-0.5"></i>
+                                        <div class="text-sm text-blue-800">
+                                            <p class="font-medium mb-1">How to get your link:</p>
+                                            <ol class="list-decimal list-inside space-y-1 text-blue-700">
+                                                <li>Open your spreadsheet</li>
+                                                <li>Click "Share" button</li>
+                                                <li>Set to "Anyone with link"</li>
+                                                <li>Copy and paste the URL here</li>
+                                            </ol>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-3 pt-4">
+                                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200">Cancel</button>
+                                    <button type="submit" class="flex-1 gradient-bg text-white py-3 rounded-xl font-medium hover:opacity-90">Connect</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>`;
+
+                case 'addRecommender': return `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6"><i class="fas fa-user text-orange-500 mr-2"></i>Add Recommender</h2>
+                        <form onsubmit="addRecommender(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                                    <input type="text" id="new-rec-name" required class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="Dr. Jane Smith">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Role/Title</label>
+                                    <input type="text" id="new-rec-role" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="AP Physics Teacher">
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                        <input type="email" id="new-rec-email" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="email@school.edu">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                                        <input type="tel" id="new-rec-phone" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="555-0100">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Schools (comma separated)</label>
+                                    <input type="text" id="new-rec-schools" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="Stanford, MIT, Harvard">
+                                </div>
+                                <div class="flex space-x-3 pt-4">
+                                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200">Cancel</button>
+                                    <button type="submit" class="flex-1 gradient-bg text-white py-3 rounded-xl font-medium hover:opacity-90">Add Recommender</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>`;
+
+                case 'addTask': return `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6"><i class="fas fa-calendar-plus text-red-500 mr-2"></i>Add Task</h2>
+                        <form onsubmit="addTask(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Task Title *</label>
+                                    <input type="text" id="new-task-title" required class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="What do you need to do?">
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                                        <input type="date" id="new-task-date" class="w-full border border-gray-300 rounded-xl px-4 py-3">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Time</label>
+                                        <input type="time" id="new-task-time" class="w-full border border-gray-300 rounded-xl px-4 py-3">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <label class="flex items-center justify-center p-3 border-2 border-blue-200 rounded-xl cursor-pointer hover:bg-blue-50 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50">
+                                            <input type="radio" name="task-category" value="essay" class="sr-only" checked>
+                                            <span class="text-sm font-medium text-blue-600">📝 Essay</span>
+                                        </label>
+                                        <label class="flex items-center justify-center p-3 border-2 border-green-200 rounded-xl cursor-pointer hover:bg-green-50 has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
+                                            <input type="radio" name="task-category" value="application" class="sr-only">
+                                            <span class="text-sm font-medium text-green-600">🎓 Application</span>
+                                        </label>
+                                        <label class="flex items-center justify-center p-3 border-2 border-orange-200 rounded-xl cursor-pointer hover:bg-orange-50 has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50">
+                                            <input type="radio" name="task-category" value="lor" class="sr-only">
+                                            <span class="text-sm font-medium text-orange-600">✉️ LOR</span>
+                                        </label>
+                                        <label class="flex items-center justify-center p-3 border-2 border-red-200 rounded-xl cursor-pointer hover:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                                            <input type="radio" name="task-category" value="deadline" class="sr-only">
+                                            <span class="text-sm font-medium text-red-600">⏰ Deadline</span>
+                                        </label>
+                                        <label class="flex items-center justify-center p-3 border-2 border-purple-200 rounded-xl cursor-pointer hover:bg-purple-50 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-50">
+                                            <input type="radio" name="task-category" value="scholarship" class="sr-only">
+                                            <span class="text-sm font-medium text-purple-600">🏆 Scholarship</span>
+                                        </label>
+                                        <label class="flex items-center justify-center p-3 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 has-[:checked]:border-gray-500 has-[:checked]:bg-gray-50">
+                                            <input type="radio" name="task-category" value="other" class="sr-only">
+                                            <span class="text-sm font-medium text-gray-600">📌 Other</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-3 pt-4">
+                                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200">Cancel</button>
+                                    <button type="submit" class="flex-1 gradient-bg text-white py-3 rounded-xl font-medium hover:opacity-90">Add Task</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>`;
+
+                case 'addChecklist': return `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6"><i class="fas fa-check-circle text-teal-500 mr-2"></i>Add Checklist Item</h2>
+                        <form onsubmit="addChecklistItem(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Task *</label>
+                                    <input type="text" id="new-checklist-task" required class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="What needs to be done?">
+                                </div>
+                                <div class="flex space-x-3 pt-4">
+                                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200">Cancel</button>
+                                    <button type="submit" class="flex-1 gradient-bg text-white py-3 rounded-xl font-medium hover:opacity-90">Add Item</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>`;
+                
+                case 'addSchoolToRec': return `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6"><i class="fas fa-university text-purple-500 mr-2"></i>Add School to Recommender</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">School Name *</label>
+                                <input type="text" id="rec-school-input" class="w-full border border-gray-300 rounded-xl px-4 py-3" placeholder="e.g., Stanford University">
+                            </div>
+                            <div class="flex space-x-3 pt-4">
+                                <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200">Cancel</button>
+                                <button type="button" onclick="addSchoolToRecSubmit(${data})" class="flex-1 gradient-bg text-white py-3 rounded-xl font-medium hover:opacity-90">Add School</button>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+            return '';
+        }
+
+        // ============ RENDER FUNCTIONS ============
+        function renderSchools() {
+            const grid = document.getElementById('schools-grid');
+            if (!appData.schools.length) {
+                grid.innerHTML = '<div class="col-span-full text-center py-16 text-gray-500"><i class="fas fa-university text-4xl mb-4 opacity-50"></i><p>No schools added yet</p></div>';
+                return;
+            }
+            grid.innerHTML = appData.schools.map(s => `
+                <div onclick="navigateTo('school-detail', ${s.id})" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden card-hover cursor-pointer">
+                    <div class="h-24 relative" style="background: linear-gradient(135deg, ${s.color} 0%, ${adjustColor(s.color, 30)} 100%)">
+                        ${s.banner ? `<img src="${s.banner}" class="w-full h-full object-cover">` : ''}
+                        <span class="absolute top-3 right-3 ${getStatusBg(s.status)} text-white text-xs px-3 py-1 rounded-full">${s.status}</span>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="font-bold text-gray-900 text-lg mb-1">${s.name}</h3>
+                        <p class="text-sm text-gray-500 mb-3">${s.type}</p>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-500"><i class="fas fa-calendar mr-1"></i>${formatDate(s.deadline)}</span>
+                            <span class="text-gray-500"><i class="fas fa-dollar-sign mr-1"></i>${s.fee || '0'}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderSchoolDetail(id) {
+            const school = appData.schools.find(s => s.id === id);
+            if (!school) return navigateTo('schools');
+            
+            const container = document.getElementById('school-detail-content');
+            container.innerHTML = `
+                <button onclick="navigateTo('schools')" class="text-purple-600 hover:text-purple-800 mb-4 flex items-center text-sm">
+                    <i class="fas fa-arrow-left mr-2"></i>Back to Schools
+                </button>
+                
+                <!-- Banner -->
+                <div class="relative h-48 rounded-2xl overflow-hidden mb-6" style="background: linear-gradient(135deg, ${school.color} 0%, ${adjustColor(school.color, 30)} 100%)">
+                    ${school.banner ? `<img src="${school.banner}" class="w-full h-full object-cover">` : ''}
+                    <label class="absolute inset-0 flex items-center justify-center cursor-pointer bg-black/20 opacity-0 hover:opacity-100 transition">
+                        <span class="bg-white/90 text-gray-700 px-4 py-2 rounded-xl font-medium"><i class="fas fa-camera mr-2"></i>Upload Banner</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="uploadBanner(${school.id}, event)">
+                    </label>
+                    <span class="absolute top-4 right-4 ${getStatusBg(school.status)} text-white px-4 py-2 rounded-full font-medium">${school.status}</span>
+                </div>
+                
+                <div class="grid lg:grid-cols-3 gap-6">
+                    <!-- Main Info -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                            <h1 class="text-2xl font-bold text-gray-900 mb-6">${school.name}</h1>
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-500 mb-1">Decision Type</label>
+                                    <select onchange="updateSchool(${school.id}, 'type', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3">
+                                        ${['Regular Decision', 'Early Action', 'Early Decision', 'Rolling'].map(t => `<option ${school.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-500 mb-1">Application Status</label>
+                                    <select onchange="updateSchool(${school.id}, 'status', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3">
+                                        ${['Not Started', 'In Progress', 'Submitted', 'Accepted', 'Rejected', 'Waitlisted'].map(t => `<option ${school.status === t ? 'selected' : ''}>${t}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-500 mb-1">Deadline</label>
+                                    <input type="date" value="${school.deadline}" onchange="updateSchool(${school.id}, 'deadline', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-500 mb-1">Application Fee ($)</label>
+                                    <input type="number" value="${school.fee}" onchange="updateSchool(${school.id}, 'fee', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-gray-900 mb-4"><i class="fas fa-link text-purple-500 mr-2"></i>Links & Contact</h3>
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-500 mb-1">Website</label>
+                                    <input type="url" value="${school.website}" onchange="updateSchool(${school.id}, 'website', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3" placeholder="https://...">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-500 mb-1">Application Portal</label>
+                                    <input type="url" value="${school.portal || ''}" onchange="updateSchool(${school.id}, 'portal', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3" placeholder="https://...">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-500 mb-1">Email</label>
+                                    <input type="email" value="${school.email}" onchange="updateSchool(${school.id}, 'email', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-500 mb-1">Phone</label>
+                                    <input type="tel" value="${school.phone || ''}" onchange="updateSchool(${school.id}, 'phone', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-gray-900 mb-4"><i class="fas fa-sticky-note text-yellow-500 mr-2"></i>Notes</h3>
+                            <textarea onchange="updateSchool(${school.id}, 'notes', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3 h-32" placeholder="Add your notes...">${school.notes}</textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Sidebar -->
+                    <div class="space-y-6">
+                        <!-- Documents -->
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-gray-900 mb-4"><i class="fas fa-folder text-blue-500 mr-2"></i>Documents</h3>
+                            <div class="upload-zone rounded-xl p-6 text-center mb-4" ondrop="handleDrop(event, ${school.id})" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                                <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-sm text-gray-500">Drag & drop or <label class="text-purple-600 cursor-pointer hover:underline">browse<input type="file" multiple class="hidden" onchange="uploadDocs(${school.id}, event)"></label></p>
+                            </div>
+                            <div id="docs-list-${school.id}" class="space-y-2">
+                                ${(school.documents || []).map((doc, i) => `
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition cursor-pointer" onclick="openDocument(${school.id}, ${i})">
+                                        <div class="flex items-center space-x-3">
+                                            <i class="${getFileIcon(doc.name)} text-lg"></i>
+                                            <span class="text-sm font-medium truncate max-w-[150px]">${doc.name}</span>
+                                        </div>
+                                        <button onclick="event.stopPropagation(); deleteDoc(${school.id}, ${i})" class="text-gray-400 hover:text-red-500"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        <!-- Quick Links -->
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-gray-900 mb-4"><i class="fas fa-external-link-alt text-green-500 mr-2"></i>Quick Links</h3>
+                            <div class="space-y-2">
+                                ${school.website ? `<a href="${school.website}" target="_blank" class="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition"><span class="text-sm">🌐 Website</span><i class="fas fa-chevron-right text-gray-400"></i></a>` : ''}
+                                ${school.portal ? `<a href="${school.portal}" target="_blank" class="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition"><span class="text-sm">🔗 Portal</span><i class="fas fa-chevron-right text-gray-400"></i></a>` : ''}
+                                ${school.email ? `<a href="mailto:${school.email}" class="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition"><span class="text-sm">📧 Email</span><i class="fas fa-chevron-right text-gray-400"></i></a>` : ''}
+                            </div>
+                        </div>
+                        
+                        <!-- Delete -->
+                        <button onclick="deleteSchool(${school.id})" class="w-full bg-red-50 text-red-600 p-4 rounded-xl font-medium hover:bg-red-100 transition border border-red-200">
+                            <i class="fas fa-trash mr-2"></i>Delete School
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderEssays() {
+            const list = document.getElementById('essays-list');
+            if (!appData.essays.length) {
+                list.innerHTML = '<div class="text-center py-16 text-gray-500"><i class="fas fa-file-alt text-4xl mb-4 opacity-50"></i><p>No essays added yet</p></div>';
+                return;
+            }
+            list.innerHTML = appData.essays.map(e => {
+                const wordCount = e.content ? e.content.trim().split(/\s+/).filter(w => w).length : 0;
+                const progress = Math.min((wordCount / e.wordLimit) * 100, 100);
+                return `
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-gray-900 text-lg">${e.title}</h3>
+                                <p class="text-sm text-gray-500">${e.school} • ${e.wordLimit} words max</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <select onchange="updateEssay(${e.id}, 'status', this.value)" class="${getStatusBg(e.status)} text-white text-xs px-3 py-1 rounded-full border-0">
+                                    ${['Not Started', 'In Progress', 'Complete'].map(s => `<option ${e.status === s ? 'selected' : ''} class="text-gray-900 bg-white">${s}</option>`).join('')}
+                                </select>
+                                <button onclick="deleteEssay(${e.id})" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                        ${e.prompt ? `<div class="bg-purple-50 rounded-xl p-4 mb-4"><p class="text-sm text-purple-800"><strong>Prompt:</strong> ${e.prompt}</p></div>` : ''}
+                        <textarea onchange="updateEssay(${e.id}, 'content', this.value)" class="w-full border border-gray-200 rounded-xl px-4 py-3 h-48 focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Start writing your essay...">${e.content || ''}</textarea>
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="flex-1 mr-4">
+                                <div class="flex justify-between text-xs text-gray-500 mb-1">
+                                    <span>Word count</span>
+                                    <span class="${wordCount > e.wordLimit ? 'text-red-500 font-bold' : ''}">${wordCount}/${e.wordLimit}</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="${wordCount > e.wordLimit ? 'bg-red-500' : 'bg-green-500'} h-2 rounded-full transition-all" style="width: ${progress}%"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <label class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition cursor-pointer text-sm">
+                                    <i class="fas fa-upload mr-1"></i>Upload
+                                    <input type="file" class="hidden" accept=".doc,.docx,.pdf,.txt" onchange="uploadEssayDoc(${e.id}, event)">
+                                </label>
+                            </div>
+                        </div>
+                        ${(e.documents && e.documents.length) ? `
+                            <div class="mt-4 pt-4 border-t">
+                                <p class="text-sm font-medium text-gray-700 mb-2">Attached Documents:</p>
+                                <div class="flex flex-wrap gap-2">
+                                    ${e.documents.map((doc, i) => `
+                                        <div class="flex items-center space-x-2 bg-gray-100 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-200" onclick="openEssayDoc(${e.id}, ${i})">
+                                            <i class="${getFileIcon(doc.name)}"></i>
+                                            <span class="text-sm">${doc.name}</span>
+                                            <button onclick="event.stopPropagation(); deleteEssayDoc(${e.id}, ${i})" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        function renderScholarships() {
+            // Show connected sheet if exists
+            if (appData.spreadsheetUrl) {
+                document.getElementById('connected-sheet').classList.remove('hidden');
+                document.getElementById('sheet-link').href = appData.spreadsheetUrl;
+            } else {
+                document.getElementById('connected-sheet').classList.add('hidden');
+            }
+            
+            const grid = document.getElementById('scholarships-grid');
+            if (!appData.scholarships.length) {
+                grid.innerHTML = '<div class="col-span-full text-center py-16 text-gray-500"><i class="fas fa-award text-4xl mb-4 opacity-50"></i><p>No scholarships added yet</p></div>';
+                return;
+            }
+            grid.innerHTML = appData.scholarships.map(s => `
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 card-hover">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-yellow-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-award text-yellow-600 text-xl"></i>
+                        </div>
+                        <select onchange="updateScholarship(${s.id}, 'status', this.value)" class="${getStatusBg(s.status)} text-white text-xs px-3 py-1 rounded-full border-0">
+                            ${['Not Started', 'In Progress', 'Submitted', 'Awarded', 'Rejected'].map(st => `<option ${s.status === st ? 'selected' : ''} class="text-gray-900 bg-white">${st}</option>`).join('')}
+                        </select>
+                    </div>
+                    <input type="text" value="${s.name}" onchange="updateScholarship(${s.id}, 'name', this.value)" class="font-bold text-gray-900 text-lg w-full border-0 focus:outline-none focus:ring-0 mb-1">
+                    <div class="space-y-3 mt-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-gray-500">Amount</span>
+                            <input type="text" value="${s.amount}" onchange="updateScholarship(${s.id}, 'amount', this.value)" class="text-green-600 font-bold text-right border-0 focus:outline-none w-24">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-gray-500">Deadline</span>
+                            <input type="date" value="${s.deadline}" onchange="updateScholarship(${s.id}, 'deadline', this.value)" class="text-sm text-right border-0 focus:outline-none">
+                        </div>
+                        ${s.website ? `<a href="${s.website}" target="_blank" class="text-purple-600 text-sm hover:underline block"><i class="fas fa-external-link-alt mr-1"></i>Website</a>` : ''}
+                    </div>
+                    <div class="mt-4 pt-4 border-t flex justify-end">
+                        <button onclick="deleteScholarship(${s.id})" class="text-gray-400 hover:text-red-500"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderLOR() {
+            const grid = document.getElementById('lor-grid');
+            if (!appData.recommenders.length) {
+                grid.innerHTML = '<div class="col-span-full text-center py-16 text-gray-500"><i class="fas fa-envelope-open-text text-4xl mb-4 opacity-50"></i><p>No recommenders added yet</p></div>';
+                return;
+            }
+            grid.innerHTML = appData.recommenders.map(r => `
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-14 h-14 bg-gradient-to-br from-orange-400 to-pink-500 rounded-full flex items-center justify-center text-white font-bold text-xl">
+                                ${r.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                            </div>
+                            <div>
+                                <input type="text" value="${r.name}" onchange="updateRecommender(${r.id}, 'name', this.value)" class="font-bold text-gray-900 border-0 focus:outline-none w-full">
+                                <input type="text" value="${r.role}" onchange="updateRecommender(${r.id}, 'role', this.value)" class="text-sm text-gray-500 border-0 focus:outline-none w-full">
+                            </div>
+                        </div>
+                        <select onchange="updateRecommender(${r.id}, 'status', this.value)" class="${getStatusBg(r.status)} text-white text-xs px-3 py-1 rounded-full border-0">
+                            ${['Requested', 'Accepted', 'In Progress', 'Submitted'].map(s => `<option ${r.status === s ? 'selected' : ''} class="text-gray-900 bg-white">${s}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="space-y-3 mb-4">
+                        <div class="flex items-center text-sm">
+                            <i class="fas fa-envelope text-gray-400 w-6"></i>
+                            <input type="email" value="${r.email}" onchange="updateRecommender(${r.id}, 'email', this.value)" class="text-gray-700 border-0 focus:outline-none flex-1" placeholder="email@school.edu">
+                        </div>
+                        <div class="flex items-center text-sm">
+                            <i class="fas fa-phone text-gray-400 w-6"></i>
+                            <input type="tel" value="${r.phone || ''}" onchange="updateRecommender(${r.id}, 'phone', this.value)" class="text-gray-700 border-0 focus:outline-none flex-1" placeholder="Phone number">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <p class="text-xs text-gray-500 mb-2">Assigned Schools:</p>
+                        <div class="flex flex-wrap gap-2">
+                            ${r.schools.map((s, i) => `<span class="bg-purple-100 text-purple-700 text-xs px-2 py-1 rounded-full flex items-center">${s}<button type="button" onclick="event.stopPropagation(); removeSchoolFromRec(${r.id}, ${i})" class="ml-1 hover:text-red-500 font-bold">&times;</button></span>`).join('')}
+                            <button type="button" onclick="addSchoolToRec(${r.id})" class="text-purple-600 text-xs hover:underline">+ Add</button>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <textarea onchange="updateRecommender(${r.id}, 'notes', this.value)" class="w-full text-sm border border-gray-200 rounded-lg p-2 h-16" placeholder="Notes...">${r.notes || ''}</textarea>
+                    </div>
+                    <div class="mt-3 flex justify-end">
+                        <button onclick="deleteRecommender(${r.id})" class="text-gray-400 hover:text-red-500"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderTimetable() {
+            const container = document.getElementById('timetable-vertical');
+            const sortedTasks = [...appData.tasks].sort((a, b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+            
+            // Group by date
+            const grouped = {};
+            sortedTasks.forEach(t => {
+                if (!grouped[t.date]) grouped[t.date] = [];
+                grouped[t.date].push(t);
+            });
+            
+            if (!Object.keys(grouped).length) {
+                container.innerHTML = '<div class="text-center py-16 text-gray-500"><i class="fas fa-calendar-alt text-4xl mb-4 opacity-50"></i><p>No tasks added yet</p></div>';
+                return;
+            }
+            
+            container.innerHTML = Object.entries(grouped).map(([date, tasks]) => `
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="bg-gray-50 px-6 py-3 border-b">
+                        <h3 class="font-bold text-gray-900">${formatDateFull(date)}</h3>
+                    </div>
+                    <div class="divide-y">
+                        ${tasks.map(t => `
+                            <div class="p-4 task-${t.category} flex items-center justify-between ${t.completed ? 'opacity-50' : ''}">
+                                <div class="flex items-center space-x-4">
+                                    <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask(${t.id})" class="w-5 h-5 rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                    <div class="w-3 h-3 rounded-full ${getCategoryColor(t.category)}"></div>
+                                    <div>
+                                        <input type="text" value="${t.title}" onchange="updateTask(${t.id}, 'title', this.value)" class="font-medium ${t.completed ? 'line-through text-gray-500' : 'text-gray-900'} border-0 focus:outline-none bg-transparent">
+                                        <div class="flex items-center space-x-3 text-sm text-gray-500">
+                                            <input type="time" value="${t.time}" onchange="updateTask(${t.id}, 'time', this.value)" class="border-0 focus:outline-none bg-transparent p-0">
+                                            <select onchange="updateTask(${t.id}, 'category', this.value)" class="border-0 focus:outline-none bg-transparent p-0 text-xs">
+                                                ${['essay', 'application', 'lor', 'deadline', 'scholarship', 'other'].map(c => `<option value="${c}" ${t.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="date" value="${t.date}" onchange="updateTask(${t.id}, 'date', this.value)" class="text-sm border border-gray-200 rounded-lg px-2 py-1">
+                                    <button onclick="deleteTask(${t.id})" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderChecklist() {
+            const completed = appData.checklist.filter(c => c.completed).length;
+            const total = appData.checklist.length;
+            const percent = total ? Math.round((completed / total) * 100) : 0;
+            
+            document.getElementById('checklist-progress').innerHTML = `
+                <div class="flex items-center justify-between mb-3">
+                    <span class="font-bold text-gray-900">Overall Progress</span>
+                    <span class="text-purple-600 font-bold">${percent}% Complete</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-4">
+                    <div class="gradient-bg h-4 rounded-full transition-all" style="width: ${percent}%"></div>
+                </div>
+                <p class="text-sm text-gray-500 mt-2">${completed} of ${total} tasks completed</p>
+            `;
+            
+            const items = document.getElementById('checklist-items');
+            if (!appData.checklist.length) {
+                items.innerHTML = '<div class="text-center py-16 text-gray-500"><i class="fas fa-tasks text-4xl mb-4 opacity-50"></i><p>No tasks added yet</p></div>';
+                return;
+            }
+            items.innerHTML = appData.checklist.map(c => `
+                <div class="bg-white rounded-xl p-4 shadow-sm border ${c.completed ? 'border-green-200 bg-green-50' : 'border-gray-100'} flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <input type="checkbox" ${c.completed ? 'checked' : ''} onchange="toggleChecklist(${c.id})" class="w-6 h-6 rounded-full border-2 text-green-500 focus:ring-green-500">
+                        <input type="text" value="${c.task}" onchange="updateChecklist(${c.id}, this.value)" class="${c.completed ? 'line-through text-gray-400' : 'text-gray-700'} border-0 focus:outline-none bg-transparent flex-1">
+                    </div>
+                    <button onclick="deleteChecklist(${c.id})" class="text-gray-400 hover:text-red-500"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        // ============ CRUD OPERATIONS ============
+        let isSubmitting = false; // Prevent double submissions
+        
+        function handleLogin(e) { e.preventDefault(); showToast('Welcome back!'); closeModal(); }
+        
+        function addSchool(e) {
+            e.preventDefault();
+            if (isSubmitting) return;
+            isSubmitting = true;
+            
+            appData.schools.push({
+                id: Date.now(), name: document.getElementById('new-school-name').value,
+                type: document.getElementById('new-school-type').value, deadline: document.getElementById('new-school-deadline').value,
+                status: 'Not Started', fee: document.getElementById('new-school-fee').value || 0,
+                website: '', email: '', portal: '', phone: '', notes: '', banner: '', documents: [],
+                color: document.getElementById('new-school-color').value
+            });
+            saveData(); closeModal(); renderSchools(); showToast('School added!');
+            isSubmitting = false;
+        }
+        
+        function updateSchool(id, field, value) {
+            const s = appData.schools.find(s => s.id === id);
+            if (s) { s[field] = value; saveData(); if (field === 'status') renderSchoolDetail(id); }
+        }
+        
+        function deleteSchool(id) {
+            if (confirm('Delete this school?')) {
+                appData.schools = appData.schools.filter(s => s.id !== id);
+                saveData(); navigateTo('schools'); showToast('School deleted');
+            }
+        }
+        
+        function uploadBanner(id, e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const s = appData.schools.find(s => s.id === id);
+                    if (s) { s.banner = ev.target.result; saveData(); renderSchoolDetail(id); showToast('Banner uploaded!'); }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        function uploadDocs(schoolId, e) {
+            const files = Array.from(e.target.files);
+            const school = appData.schools.find(s => s.id === schoolId);
+            if (school) {
+                files.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        school.documents.push({ name: file.name, data: ev.target.result, type: file.type });
+                        saveData(); renderSchoolDetail(schoolId);
+                    };
+                    reader.readAsDataURL(file);
+                });
+                showToast(`${files.length} document(s) uploaded!`);
+            }
+        }
+        
+        function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('dragover'); }
+        function handleDragLeave(e) { e.currentTarget.classList.remove('dragover'); }
+        function handleDrop(e, schoolId) {
+            e.preventDefault(); e.currentTarget.classList.remove('dragover');
+            uploadDocs(schoolId, { target: { files: e.dataTransfer.files } });
+        }
+        
+        function openDocument(schoolId, docIndex) {
+            const school = appData.schools.find(s => s.id === schoolId);
+            if (school && school.documents[docIndex]) {
+                const doc = school.documents[docIndex];
+                showDocViewer(doc);
+            }
+        }
+        
+        function showDocViewer(doc) {
+            console.log('Opening document:', doc.name, doc.type);
+            
+            const viewer = document.getElementById('doc-viewer');
+            const title = document.getElementById('doc-viewer-title');
+            const downloadLink = document.getElementById('doc-download-link');
+            const content = document.getElementById('doc-viewer-content');
+            
+            title.textContent = doc.name;
+            downloadLink.href = doc.data;
+            downloadLink.download = doc.name;
+            
+            // Determine file type from extension if type is missing
+            let fileType = doc.type || '';
+            if (!fileType) {
+                const ext = doc.name.split('.').pop().toLowerCase();
+                if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext)) fileType = 'image/' + ext;
+                else if (ext === 'pdf') fileType = 'application/pdf';
+            }
+            
+            if (fileType.startsWith('image/')) {
+                content.innerHTML = `
+                    <div class="text-center">
+                        <img src="${doc.data}" class="max-w-full max-h-[55vh] object-contain rounded-lg shadow-lg mx-auto">
+                        <p class="mt-4 text-sm text-gray-500">${doc.name}</p>
+                    </div>`;
+            } else if (fileType === 'application/pdf') {
+                content.innerHTML = `
+                    <div class="w-full h-[60vh]">
+                        <iframe src="${doc.data}" class="w-full h-full rounded-lg border-0"></iframe>
+                    </div>`;
+            } else {
+                // For Word docs, text files, and other formats
+                content.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="w-24 h-24 mx-auto mb-6 bg-gray-200 rounded-2xl flex items-center justify-center">
+                            <i class="${getFileIcon(doc.name)} text-4xl"></i>
+                        </div>
+                        <h4 class="font-semibold text-gray-900 text-lg mb-2">${doc.name}</h4>
+                        <p class="text-gray-500 mb-6">This file type cannot be previewed in the browser.</p>
+                        <a href="${doc.data}" download="${doc.name}" class="inline-flex items-center gradient-bg text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition">
+                            <i class="fas fa-download mr-2"></i>Download to View
+                        </a>
+                    </div>`;
+            }
+            
+            viewer.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeDocViewer() { 
+            document.getElementById('doc-viewer').classList.add('hidden'); 
+            document.body.style.overflow = 'auto';
+        }
+        
+        // ============ BACKUP & SYNC FUNCTIONS ============
+        function openBackupModal() {
+            document.getElementById('backup-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeBackupModal() {
+            document.getElementById('backup-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+        
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `my-trackerly-backup-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Backup downloaded successfully!');
+        }
+        
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (confirm('This will replace all your current data. Are you sure?')) {
+                        appData = importedData;
+                        saveData();
+                        showToast('Data restored successfully!');
+                        navigateTo('home');
+                    }
+                } catch (err) {
+                    showToast('Error: Invalid backup file');
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        function emailBackup() {
+            const email = document.getElementById('backup-email').value;
+            if (!email) {
+                showToast('Please enter an email address');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(appData, null, 2);
+            const subject = encodeURIComponent('my-trackerly Backup - ' + new Date().toLocaleDateString());
+            const body = encodeURIComponent('Your my-trackerly backup data:\n\n' + dataStr);
+            
+            // Open email client with backup data
+            window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+            showToast('Opening email client...');
+            closeBackupModal();
+        }
+        
+        function clearAllData() {
+            if (confirm('Are you sure you want to delete ALL your data? This cannot be undone!')) {
+                if (confirm('FINAL WARNING: All schools, essays, scholarships, and tasks will be permanently deleted!')) {
+                    localStorage.removeItem('myTrackerlyData');
+                    appData = {
+                        schools: [], essays: [], scholarships: [], recommenders: [], tasks: [], checklist: [], spreadsheetUrl: ''
+                    };
+                    saveData();
+                    showToast('All data cleared');
+                    closeBackupModal();
+                    navigateTo('home');
+                }
+            }
+        }
+        
+        function deleteDoc(schoolId, docIndex) {
+            const school = appData.schools.find(s => s.id === schoolId);
+            if (school) { school.documents.splice(docIndex, 1); saveData(); renderSchoolDetail(schoolId); showToast('Document deleted'); }
+        }
+        
+        function addEssay(e) {
+            e.preventDefault();
+            if (isSubmitting) return;
+            isSubmitting = true;
+            
+            appData.essays.push({
+                id: Date.now(), title: document.getElementById('new-essay-title').value,
+                school: document.getElementById('new-essay-school').value, prompt: document.getElementById('new-essay-prompt').value,
+                wordLimit: parseInt(document.getElementById('new-essay-limit').value) || 500, content: '', status: 'Not Started', documents: []
+            });
+            saveData(); closeModal(); renderEssays(); showToast('Essay added!');
+            isSubmitting = false;
+        }
+        
+        function updateEssay(id, field, value) {
+            const e = appData.essays.find(e => e.id === id);
+            if (e) { e[field] = value; saveData(); if (field !== 'content') renderEssays(); }
+        }
+        
+        function deleteEssay(id) {
+            appData.essays = appData.essays.filter(e => e.id !== id);
+            saveData(); renderEssays(); showToast('Essay deleted');
+        }
+        
+        function uploadEssayDoc(essayId, e) {
+            const file = e.target.files[0];
+            const essay = appData.essays.find(es => es.id === essayId);
+            if (essay && file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    if (!essay.documents) essay.documents = [];
+                    essay.documents.push({ name: file.name, data: ev.target.result, type: file.type });
+                    saveData(); renderEssays(); showToast('Document attached!');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        function openEssayDoc(essayId, docIndex) {
+            const essay = appData.essays.find(e => e.id === essayId);
+            if (essay && essay.documents[docIndex]) showDocViewer(essay.documents[docIndex]);
+        }
+        
+        function deleteEssayDoc(essayId, docIndex) {
+            const essay = appData.essays.find(e => e.id === essayId);
+            if (essay) { essay.documents.splice(docIndex, 1); saveData(); renderEssays(); showToast('Document removed'); }
+        }
+        
+        function addScholarship(e) {
+            e.preventDefault();
+            if (isSubmitting) return;
+            isSubmitting = true;
+            
+            appData.scholarships.push({
+                id: Date.now(), name: document.getElementById('new-schol-name').value,
+                amount: document.getElementById('new-schol-amount').value, deadline: document.getElementById('new-schol-deadline').value,
+                status: 'Not Started', website: document.getElementById('new-schol-website').value,
+                requirements: document.getElementById('new-schol-requirements').value, notes: ''
+            });
+            saveData(); closeModal(); renderScholarships(); showToast('Scholarship added!');
+            isSubmitting = false;
+        }
+        
+        function updateScholarship(id, field, value) {
+            const s = appData.scholarships.find(s => s.id === id);
+            if (s) { s[field] = value; saveData(); }
+        }
+        
+        function deleteScholarship(id) {
+            appData.scholarships = appData.scholarships.filter(s => s.id !== id);
+            saveData(); renderScholarships(); showToast('Scholarship deleted');
+        }
+        
+        function connectSpreadsheet(e) {
+            e.preventDefault();
+            appData.spreadsheetUrl = document.getElementById('sheet-url').value;
+            saveData(); closeModal(); renderScholarships(); showToast('Spreadsheet connected!');
+        }
+        
+        function disconnectSheet() {
+            appData.spreadsheetUrl = '';
+            saveData(); renderScholarships(); showToast('Spreadsheet disconnected');
+        }
+        
+        function addRecommender(e) {
+            e.preventDefault();
+            if (isSubmitting) return;
+            isSubmitting = true;
+            
+            appData.recommenders.push({
+                id: Date.now(), name: document.getElementById('new-rec-name').value,
+                role: document.getElementById('new-rec-role').value || '',
+                email: document.getElementById('new-rec-email').value || '',
+                phone: document.getElementById('new-rec-phone').value || '', 
+                status: 'Requested',
+                schools: document.getElementById('new-rec-schools').value ? document.getElementById('new-rec-schools').value.split(',').map(s => s.trim()).filter(s => s) : [],
+                requestDate: new Date().toISOString().split('T')[0], notes: ''
+            });
+            saveData(); closeModal(); renderLOR(); showToast('Recommender added!');
+            isSubmitting = false;
+        }
+        
+        function updateRecommender(id, field, value) {
+            const r = appData.recommenders.find(r => r.id === id);
+            if (r) { r[field] = value; saveData(); }
+        }
+        
+        function deleteRecommender(id) {
+            appData.recommenders = appData.recommenders.filter(r => r.id !== id);
+            saveData(); renderLOR(); showToast('Recommender deleted');
+        }
+        
+        function addSchoolToRec(recId) {
+            openModal('addSchoolToRec', recId);
+        }
+        
+        function addSchoolToRecSubmit(recId) {
+            const schoolInput = document.getElementById('rec-school-input');
+            const school = schoolInput.value.trim();
+            if (school) {
+                const r = appData.recommenders.find(r => r.id === recId);
+                if (r) { 
+                    r.schools.push(school); 
+                    saveData(); 
+                    closeModal();
+                    renderLOR(); 
+                    showToast('School added to recommender!');
+                }
+            }
+        }
+        
+        function removeSchoolFromRec(recId, idx) {
+            event.stopPropagation();
+            event.preventDefault();
+            const r = appData.recommenders.find(r => r.id === recId);
+            if (r) { 
+                r.schools.splice(idx, 1); 
+                saveData(); 
+                renderLOR(); 
+                showToast('School removed');
+            }
+        }
+        
+        function addTask(e) {
+            e.preventDefault();
+            if (isSubmitting) return;
+            isSubmitting = true;
+            
+            const category = document.querySelector('input[name="task-category"]:checked').value;
+            appData.tasks.push({
+                id: Date.now(), title: document.getElementById('new-task-title').value,
+                date: document.getElementById('new-task-date').value || new Date().toISOString().split('T')[0],
+                time: document.getElementById('new-task-time').value || '12:00', category: category, completed: false
+            });
+            saveData(); closeModal(); renderTimetable(); showToast('Task added!');
+            isSubmitting = false;
+        }
+        
+        function updateTask(id, field, value) {
+            const t = appData.tasks.find(t => t.id === id);
+            if (t) { t[field] = value; saveData(); renderTimetable(); }
+        }
+        
+        function toggleTask(id) {
+            const t = appData.tasks.find(t => t.id === id);
+            if (t) { t.completed = !t.completed; saveData(); renderTimetable(); }
+        }
+        
+        function deleteTask(id) {
+            appData.tasks = appData.tasks.filter(t => t.id !== id);
+            saveData(); renderTimetable(); showToast('Task deleted');
+        }
+        
+        function addChecklistItem(e) {
+            e.preventDefault();
+            if (isSubmitting) return;
+            isSubmitting = true;
+            
+            appData.checklist.push({ id: Date.now(), task: document.getElementById('new-checklist-task').value, completed: false });
+            saveData(); closeModal(); renderChecklist(); showToast('Item added!');
+            isSubmitting = false;
+        }
+        
+        function updateChecklist(id, value) {
+            const c = appData.checklist.find(c => c.id === id);
+            if (c) { c.task = value; saveData(); }
+        }
+        
+        function toggleChecklist(id) {
+            const c = appData.checklist.find(c => c.id === id);
+            if (c) { c.completed = !c.completed; saveData(); renderChecklist(); }
+        }
+        
+        function deleteChecklist(id) {
+            appData.checklist = appData.checklist.filter(c => c.id !== id);
+            saveData(); renderChecklist(); showToast('Item deleted');
+        }
+
+        // ============ HELPERS ============
+        function getStatusBg(status) {
+            const map = { 'Not Started': 'status-notstarted', 'In Progress': 'status-inprogress', 'Submitted': 'status-submitted', 'Complete': 'status-submitted', 'Accepted': 'status-accepted', 'Rejected': 'status-rejected', 'Awarded': 'status-awarded', 'Requested': 'status-inprogress', 'Waitlisted': 'status-inprogress' };
+            return map[status] || 'status-notstarted';
+        }
+        
+        function getCategoryColor(cat) {
+            const map = { essay: 'bg-blue-500', application: 'bg-green-500', lor: 'bg-orange-500', deadline: 'bg-red-500', scholarship: 'bg-purple-500', other: 'bg-gray-500' };
+            return map[cat] || 'bg-gray-500';
+        }
+        
+        function getFileIcon(name) {
+            const ext = name.split('.').pop().toLowerCase();
+            if (['pdf'].includes(ext)) return 'fas fa-file-pdf text-red-500';
+            if (['doc', 'docx'].includes(ext)) return 'fas fa-file-word text-blue-500';
+            if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) return 'fas fa-file-image text-green-500';
+            return 'fas fa-file text-gray-500';
+        }
+        
+        function formatDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No date'; }
+        function formatDateFull(d) { return d ? new Date(d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''; }
+        function adjustColor(hex, amt) {
+            let c = hex.replace('#', '');
+            let num = parseInt(c, 16);
+            let r = Math.min(255, (num >> 16) + amt);
+            let g = Math.min(255, ((num >> 8) & 0x00FF) + amt);
+            let b = Math.min(255, (num & 0x0000FF) + amt);
+            return '#' + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+        }
+        
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast bg-gray-900 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center space-x-2';
+            toast.innerHTML = `<i class="fas fa-check-circle text-green-400"></i><span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // ============ INIT ============
+        document.addEventListener('keydown', e => { 
+            if (e.key === 'Escape') { 
+                closeModal(); 
+                closeDocViewer(); 
+                closeBackupModal();
+            } 
+        });
+        updateHomeStats();
+        
+        // Log storage info on load
+        console.log('my-trackerly loaded. Data stored in localStorage (browser-specific).');
+        console.log('To backup your data, click the cloud icon in the navigation bar.');
+        
+        // ============ PWA INSTALLATION ============
+        let deferredPrompt;
+        
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered successfully:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+        
+        // Listen for install prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent the mini-infobar from appearing on mobile
+            e.preventDefault();
+            // Save the event so it can be triggered later
+            deferredPrompt = e;
+            // Show the install button
+            document.getElementById('install-btn').classList.remove('hidden');
+            console.log('Install prompt available');
+        });
+        
+        // Install app function
+        function installApp() {
+            if (!deferredPrompt) {
+                // If no prompt available, show instructions
+                showInstallInstructions();
+                return;
+            }
+            
+            // Show the install prompt
+            deferredPrompt.prompt();
+            
+            // Wait for the user to respond to the prompt
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') {
+                    console.log('User accepted the install prompt');
+                    showToast('🎉 App installed successfully!');
+                } else {
+                    console.log('User dismissed the install prompt');
+                }
+                deferredPrompt = null;
+                document.getElementById('install-btn').classList.add('hidden');
+            });
+        }
+        
+        // Show install instructions for browsers that don't support beforeinstallprompt
+        function showInstallInstructions() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+            
+            let instructions = '';
+            if (isIOS || isSafari) {
+                instructions = `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-mobile-alt text-purple-500 mr-2"></i>Install on iOS</h2>
+                        <div class="space-y-4">
+                            <div class="flex items-start space-x-3">
+                                <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center font-bold text-purple-600">1</div>
+                                <p class="text-gray-700">Tap the <strong>Share</strong> button <i class="fas fa-share-square"></i> at the bottom of Safari</p>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center font-bold text-purple-600">2</div>
+                                <p class="text-gray-700">Scroll down and tap <strong>"Add to Home Screen"</strong></p>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center font-bold text-purple-600">3</div>
+                                <p class="text-gray-700">Tap <strong>"Add"</strong> in the top right corner</p>
+                            </div>
+                        </div>
+                        <button onclick="closeModal()" class="w-full mt-6 gradient-bg text-white py-3 rounded-xl font-medium">Got it!</button>
+                    </div>
+                `;
+            } else {
+                instructions = `
+                    <div class="p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-desktop text-purple-500 mr-2"></i>Install App</h2>
+                        <div class="space-y-4">
+                            <div class="flex items-start space-x-3">
+                                <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center font-bold text-purple-600">1</div>
+                                <p class="text-gray-700">Click the <strong>menu icon</strong> (⋮) in your browser's address bar</p>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center font-bold text-purple-600">2</div>
+                                <p class="text-gray-700">Look for <strong>"Install my-trackerly"</strong> or <strong>"Add to Home Screen"</strong></p>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center font-bold text-purple-600">3</div>
+                                <p class="text-gray-700">Click <strong>"Install"</strong> to add the app</p>
+                            </div>
+                        </div>
+                        <button onclick="closeModal()" class="w-full mt-6 gradient-bg text-white py-3 rounded-xl font-medium">Got it!</button>
+                    </div>
+                `;
+            }
+            
+            const container = document.getElementById('modal-container');
+            const content = document.getElementById('modal-content');
+            content.innerHTML = instructions;
+            container.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        // Detect if app is already installed
+        window.addEventListener('appinstalled', () => {
+            console.log('App was installed');
+            showToast('🎉 my-trackerly installed successfully!');
+            document.getElementById('install-btn').classList.add('hidden');
+            deferredPrompt = null;
+        });
+        
+        // Check if running as standalone (installed)
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            console.log('Running as installed PWA');
+            document.getElementById('install-btn').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
